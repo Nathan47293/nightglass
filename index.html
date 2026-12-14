@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Nightglass</title>
+<meta name="description" content="Nightglass, a dark design language: every token in use, with placeholder content.">
+<!--
+  Demo only: the fonts load from jsDelivr so this page opens on its own.
+  An app should bundle Manrope and Outfit itself (@fontsource or next/font),
+  so no visitor's address goes to a font host. See README.md.
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.2/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.2/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.2/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5.3.2/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/outfit@5.3.1/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/outfit@5.3.1/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/outfit@5.3.1/600.css">
+<link rel="stylesheet" href="nightglass.css">
+<style>
+  /* Base */
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    cursor: var(--cur-a) 3 3, auto;
+  }
+  body { margin: 0; min-height: 100vh; }
+  h1, h2, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  a, button { color: inherit; font: inherit; cursor: var(--cur-b) 3 3, pointer; }
+  a { text-decoration: none; }
+  button { background: none; border: 0; padding: 0; margin: 0; }
+  :focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+  .muted { color: var(--muted); }
+  .token { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  /* Token names keep both hyphens: Manrope would otherwise join "--" into one long dash. */
+  .token, .card-note { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
+  svg.ic {
+    display: block; flex: none; width: 17px; height: 17px;
+    fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* Ground: near-black, two blooms, faint grain. Fixed, so it never scrolls or widens the page. */
+  .ground {
+    position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none;
+    background: var(--ground);
+  }
+  .bloom { position: absolute; display: block; will-change: transform; }
+  .bloom-a {
+    left: -18vmax; top: -32vmax; width: 95vmax; height: 72vmax;
+    background: radial-gradient(closest-side, var(--bloom-cyan), var(--good-wash) 58%, transparent);
+  }
+  .bloom-b {
+    right: -22vmax; bottom: -30vmax; width: 90vmax; height: 70vmax;
+    background: radial-gradient(closest-side, var(--bloom-cool), transparent);
+  }
+  .ground::after {
+    content: ""; position: absolute; inset: 0; opacity: 0.07; background-size: 200px 200px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 -.15'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Shell: a side nav and one main column. The page scrolls as one. */
+  .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+  .side {
+    position: sticky; top: 0; height: 100vh;
+    display: flex; flex-direction: column; gap: 28px; padding: 40px 18px 28px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015) 55%, rgba(255, 255, 255, 0.03));
+    -webkit-backdrop-filter: blur(24px) saturate(1.2);
+    backdrop-filter: blur(24px) saturate(1.2);
+    box-shadow: inset -1px 0 0 var(--line);
+  }
+  .mark { display: flex; align-items: center; gap: 10px; padding-left: 13px; }
+  .mark svg { width: 26px; height: 26px; flex: none; }
+  .mark b { font-family: var(--figure); font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+  .side-sub { margin-top: -18px; padding-left: 13px; font-size: 13px; color: var(--muted); }
+  .side ul { display: grid; gap: 4px; }
+  .side-foot { margin-top: auto; padding-left: 13px; font-size: 12px; color: var(--muted); }
+
+  /* Nav item: flat when selected, with a short cyan tick. */
+  .nav-item {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    height: 36px; padding: 0 12px 0 13px; border-radius: var(--radius-nav);
+    color: var(--muted); font-family: var(--figure); font-size: 16px; font-weight: 400;
+    letter-spacing: -0.015em; white-space: nowrap;
+  }
+  .nav-item:hover { color: var(--text); background: rgba(255, 255, 255, 0.045); }
+  .nav-item[aria-current], .nav-item.is-selected { color: var(--text); font-weight: 600; background: var(--selected); }
+  .nav-item[aria-current]::before, .nav-item.is-selected::before {
+    content: ""; position: absolute; left: 4px; top: 10px; width: 3px; height: 16px;
+    border-radius: 2px; background: var(--good);
+  }
+  .nav-item[aria-current] .ic, .nav-item.is-selected .ic { color: var(--good); }
+
+  /* Main column */
+  main { min-width: 0; padding: 44px 48px 56px; }
+  .top { margin-bottom: 28px; scroll-margin-top: 24px; }
+  h1 {
+    font-family: var(--figure); font-weight: var(--figure-weight); letter-spacing: -0.02em;
+    font-size: clamp(36px, 3.4vw, 56px); line-height: 1;
+  }
+  .intro { margin-top: 12px; max-width: 60ch; font-size: 15px; line-height: 1.55; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+  .span-7 { grid-column: span 7; }
+  .span-5 { grid-column: span 5; }
+  .span-12 { grid-column: span 12; }
+  section { scroll-margin-top: 24px; }
+
+  /* Glass card with its hairline edge */
+  .card {
+    position: relative; min-width: 0; padding: 28px 30px 30px;
+    border-radius: var(--radius-card);
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
+    background: var(--glass-edge);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+  .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 18px; }
+  .card-head h2 { font-size: 15px; font-weight: 600; }
+  .card-note { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .card-text { font-size: 14px; line-height: 1.55; color: var(--muted); }
+  .rule { height: 1px; margin: 24px 0 20px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)); }
+
+  /* Figures: white, Outfit light, tight */
+  .figure {
+    font-family: var(--figure); font-weight: var(--figure-weight); letter-spacing: var(--figure-tracking);
+    line-height: 1; color: var(--text); white-space: nowrap;
+  }
+  .fig-xl { font-size: var(--figure-xl); }
+  .fig-l { font-size: var(--figure-l); }
+  .fig-m { font-size: var(--figure-m); }
+  .fig-s { font-size: var(--figure-s); }
+
+  /* Hero */
+  .hero { overflow: clip; }
+  .halo {
+    position: absolute; left: 0; top: 36px; width: min(620px, 100%); height: 240px; pointer-events: none;
+    border-radius: 50%; opacity: 0.75;
+    background: radial-gradient(closest-side, var(--good-glow), var(--good-wash) 58%, transparent);
+  }
+  .hero .fig-xl { position: relative; margin-left: -4px; text-shadow: 0 0 46px var(--good-glow); }
+  .hero-meta { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 20px; font-size: 13px; font-weight: 500; }
+  .readouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .readouts dt { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+
+  /* Pills and chips: cyan is good, orange is bad */
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px 0 10px;
+    border-radius: var(--radius-pill); font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+  .pill svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pill-good { background: var(--good); color: var(--ink); }
+  .pill-bad {
+    color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad);
+    background: linear-gradient(155deg, var(--bad-soft), transparent), rgba(11, 11, 15, 0.8);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 11px 0 9px;
+    border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  }
+  .chip i { display: block; flex: none; width: 7px; height: 7px; border-radius: 50%; }
+  .chip-good { color: var(--good); background: var(--good-soft); box-shadow: inset 0 0 0 1px var(--good-line); }
+  .chip-good i { background: var(--good); box-shadow: 0 0 8px 1px var(--good-line); }
+  .chip-bad { color: var(--bad); background: var(--bad-soft); box-shadow: inset 0 0 0 1px var(--bad-line); }
+  .chip-bad i { border: 1.5px solid var(--bad); }
+  .chip-neutral { color: var(--text); background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)); box-shadow: inset 0 0 0 1px var(--line-3); }
+  .chip-neutral i { border: 1.5px solid rgba(255, 255, 255, 0.85); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 22px 0 24px; }
+  .pair-item { display: grid; justify-items: start; gap: 12px; padding: 18px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line-soft); }
+  .pair-label { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+
+  /* Figure scale */
+  .scale li {
+    display: grid; grid-template-columns: 260px minmax(0, 1fr); align-items: center; gap: 12px 24px;
+    padding: 22px 0; border-top: 1px solid var(--line-soft);
+  }
+  .scale li:first-child { border-top: 0; padding-top: 4px; }
+  .scale-meta { display: grid; gap: 4px; }
+  .scale-meta b { font-size: 14px; font-weight: 700; }
+  .scale-meta span { font-size: 13px; color: var(--muted); }
+
+  /* Chart colours */
+  .stack { display: flex; gap: 3px; height: 14px; }
+  .stack i { display: block; flex: var(--w) 1 0; border-radius: 4px; background: var(--c); }
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 20px; margin-top: 20px; }
+  .legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; column-gap: 10px; row-gap: 2px; }
+  .legend i { display: block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .legend span { font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+  .legend b { font-size: 13.5px; font-weight: 700; }
+  .legend .token { grid-column: 2 / -1; }
+  .cols { position: relative; height: 180px; margin: 30px 0 0 34px; }
+  .cols .grid-line { position: absolute; left: 0; right: 0; height: 1px; background: var(--chart-grid); }
+  .cols .tick { position: absolute; left: -34px; transform: translateY(-50%); font-size: 11.5px; color: var(--label); }
+  .cols ol { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14%; padding: 0 4%; align-items: end; }
+  .cols li { position: relative; height: var(--h); border-radius: 8px 8px 3px 3px; background: var(--c); }
+  .cols li b { position: absolute; left: 0; right: 0; top: -22px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+  .cols-x { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14%; padding: 0 4%; margin: 10px 0 0 34px; }
+  .cols-x span { text-align: center; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+  /* Controls */
+  .ctl { display: grid; gap: 10px; padding: 18px 0; border-top: 1px solid var(--line-soft); }
+  .card-head + .ctl { border-top: 0; padding-top: 0; }
+  .ctl-label { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+  .nav-demo { display: grid; gap: 4px; max-width: 240px; }
+  .switch {
+    display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-self: start;
+    height: var(--switch-h); padding: 3px; border-radius: var(--radius-control);
+    background: rgba(255, 255, 255, 0.03); box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .switch button {
+    display: grid; place-items: center; padding: 0 14px; border-radius: 9px;
+    font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap;
+  }
+  .switch button:hover { color: var(--text-2); }
+  .switch button[aria-pressed="true"] { color: var(--text); font-weight: 700; background: var(--selected); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: var(--switch-h); padding: 0 18px; border-radius: var(--radius-pill);
+    font-size: 13.5px; font-weight: 600; color: var(--text); white-space: nowrap;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+    box-shadow: inset 0 0 0 1px var(--line-3);
+  }
+  .btn:hover { background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85); }
+  .btn-primary { background: var(--text); color: var(--ink); box-shadow: 0 12px 30px -14px rgba(255, 255, 255, 0.45); }
+  .btn-primary:hover { background: var(--text); box-shadow: 0 0 0 4px var(--good-wash), 0 0 26px -6px var(--good-glow), 0 12px 30px -14px rgba(255, 255, 255, 0.45); }
+  .ring-sample { outline: var(--focus-width) solid var(--focus); outline-offset: var(--focus-offset); }
+  .hint { font-size: 12.5px; color: var(--muted); }
+
+  /* Text levels */
+  .levels li {
+    display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: baseline; gap: 6px 18px;
+    padding: 16px 0; border-top: 1px solid var(--line-soft);
+  }
+  .levels li:first-child { border-top: 0; padding-top: 0; }
+  .levels p { font-size: 16px; font-weight: 500; }
+  .levels .ratio { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+  .faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .face { display: grid; gap: 8px; padding: 18px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line-soft); }
+  .face-sample { font-size: 44px; line-height: 1; }
+  .face-sans { font-family: var(--sans); font-weight: 700; letter-spacing: -0.02em; }
+  .face span:last-child { font-size: 12.5px; color: var(--muted); }
+
+  /* Cursor and motion */
+  .cursors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .cursor-sample { display: grid; justify-items: start; gap: 8px; padding: 18px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line-soft); }
+  .cursor-sample.pressable { cursor: var(--cur-b) 3 3, pointer; }
+  .cur { display: block; width: 56px; height: 56px; background-size: 56px 56px; background-repeat: no-repeat; }
+  .cur-a { background-image: var(--cur-a); }
+  .cur-b { background-image: var(--cur-b); }
+  .cursor-sample span:last-child { font-size: 12.5px; color: var(--muted); }
+  .motion { display: grid; gap: 12px; justify-items: start; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-top: 32px; font-size: 12.5px; color: var(--muted); }
+
+  /* Motion: only for viewers who have not asked for less. */
+  @keyframes drift-a { from { transform: translate3d(-40px, 10px, 0) scale(1); } to { transform: translate3d(70px, -20px, 0) scale(1.12); } }
+  @keyframes drift-b { from { transform: translate3d(50px, 0, 0) scale(1.06); } to { transform: translate3d(-60px, -30px, 0) scale(0.94); } }
+  @keyframes breathe { 0%, 100% { transform: scale(0.93); opacity: 0.5; } 50% { transform: scale(1.08); opacity: 0.9; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+    .bloom-a { animation: drift-a 36s ease-in-out infinite alternate; }
+    .bloom-b { animation: drift-b 28s ease-in-out infinite alternate; }
+    .halo { animation: breathe 6s ease-in-out infinite; }
+    .card { animation: rise 0.95s var(--ease) backwards; animation-delay: calc(var(--d, 0) * 1ms); }
+    .nav-item, .switch button, .btn { transition: color 0.3s, background 0.3s var(--ease), box-shadow 0.3s var(--ease); }
+  }
+
+  /* Narrower windows: cards stack */
+  @media (max-width: 1180px) {
+    .span-7, .span-5 { grid-column: span 12; }
+  }
+  /* Phone width: the side nav becomes a header, the grid one column */
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .side {
+      position: static; height: auto; gap: 18px; padding: 24px 16px 4px;
+      background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+    }
+    .side-sub { margin-top: -10px; }
+    .side ul { display: flex; flex-wrap: wrap; gap: 4px; }
+    .side-foot { display: none; }
+    main { padding: 20px 16px 40px; }
+    .grid { gap: 16px; }
+    .card { padding: 22px 20px 24px; }
+    .scale li { grid-template-columns: minmax(0, 1fr); }
+    .levels li { grid-template-columns: minmax(0, 1fr) auto; }
+    .levels li .token { grid-column: 1 / -1; }
+    .cursors, .faces, .pair { gap: 12px; }
+    .pair-item, .face, .cursor-sample { padding: 14px; }
+    footer { padding: 0 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="ground" aria-hidden="true"><i class="bloom bloom-a"></i><i class="bloom bloom-b"></i></div>
+
+<div class="shell">
+  <nav class="side" aria-label="Sections">
+    <a class="mark" href="#overview" aria-label="Nightglass, back to the top">
+      <svg viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <circle cx="13" cy="13" r="11.75" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+        <path d="M15.8 6.4a7 7 0 1 0 4.2 10.4 5.6 5.6 0 0 1-4.2-10.4Z" fill="#fff"/>
+        <circle cx="18.6" cy="8.4" r="1.6" fill="#22d3ee"/>
+      </svg>
+      <b>Nightglass</b>
+    </a>
+    <p class="side-sub">A dark design language</p>
+    <ul>
+      <li><a class="nav-item" href="#overview" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg><span>Overview</span></a></li>
+      <li><a class="nav-item" href="#figures"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/></svg><span>Figures</span></a></li>
+      <li><a class="nav-item" href="#colour"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg><span>Colour</span></a></li>
+      <li><a class="nav-item" href="#controls"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg><span>Controls</span></a></li>
+      <li><a class="nav-item" href="#type"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4.5h14V7M12 4.5v15M9 19.5h6"/></svg><span>Type</span></a></li>
+    </ul>
+    <p class="side-foot">Demo page with placeholder content</p>
+  </nav>
+
+  <main>
+    <header class="top" id="overview">
+      <h1>Nightglass</h1>
+      <p class="intro">A near-black ground with two slow blooms, glass cards with a hairline edge, and white figures. Cyan means good, orange means bad, and nothing else wears them. Every value on this page comes from nightglass.css.</p>
+    </header>
+
+    <div class="grid">
+      <section class="card hero span-7" aria-labelledby="hero-title">
+        <i class="halo" aria-hidden="true"></i>
+        <div class="card-head"><h2 id="hero-title">Metric</h2><span class="card-note">Placeholder data</span></div>
+        <p class="figure fig-xl">48,210</p>
+        <div class="hero-meta">
+          <span class="pill pill-good"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5V1.8M2.5 5.2 6 1.8l3.5 3.4"/></svg>+12.4%</span>
+          <span class="muted">against the previous period</span>
+        </div>
+        <div class="rule"></div>
+        <dl class="readouts">
+          <div><dt>Item A</dt><dd class="figure fig-s">1,284</dd></div>
+          <div><dt>Item B</dt><dd class="figure fig-s">96.2%</dd></div>
+          <div><dt>Item C</dt><dd class="figure fig-s">312</dd></div>
+        </dl>
+      </section>
+
+      <section class="card span-5" aria-labelledby="gb-title" style="--d: 80">
+        <div class="card-head"><h2 id="gb-title">Good and bad</h2><span class="card-note">--good and --bad</span></div>
+        <p class="card-text">A figure stays white. The pill beside it says which way it went.</p>
+        <div class="pair">
+          <div class="pair-item">
+            <span class="pair-label">Metric A</span>
+            <p class="figure fig-m">7,940</p>
+            <span class="pill pill-good"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 10.5V1.8M2.5 5.2 6 1.8l3.5 3.4"/></svg>+8.1%</span>
+          </div>
+          <div class="pair-item">
+            <span class="pair-label">Metric B</span>
+            <p class="figure fig-m">2,315</p>
+            <span class="pill pill-bad"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v8.7M2.5 6.8 6 10.2l3.5-3.4"/></svg>&minus;3.1%</span>
+          </div>
+        </div>
+        <div class="chips">
+          <span class="chip chip-good"><i></i>Good</span>
+          <span class="chip chip-bad"><i></i>Bad</span>
+          <span class="chip chip-neutral"><i></i>Neutral</span>
+        </div>
+      </section>
+
+      <section class="card span-12" id="figures" aria-labelledby="fig-title" style="--d: 140">
+        <div class="card-head"><h2 id="fig-title">Figures</h2><span class="card-note">White, Outfit light, tight tracking</span></div>
+        <ol class="scale">
+          <li><div class="scale-meta"><b>Extra large</b><span class="token">--figure-xl</span><span>The headline figure of a page</span></div><p class="figure fig-xl">128,406</p></li>
+          <li><div class="scale-meta"><b>Large</b><span class="token">--figure-l</span><span>The main figure of a card</span></div><p class="figure fig-l">48,210</p></li>
+          <li><div class="scale-meta"><b>Medium</b><span class="token">--figure-m</span><span>One of a row of figures</span></div><p class="figure fig-m">7,940.5</p></li>
+          <li><div class="scale-meta"><b>Small</b><span class="token">--figure-s</span><span>A dense card or a side-by-side comparison</span></div><p class="figure fig-s">312</p></li>
+        </ol>
+      </section>
+
+      <section class="card span-7" id="colour" aria-labelledby="col-title" style="--d: 200">
+        <div class="card-head"><h2 id="col-title">Chart colours</h2><span class="card-note">For categories that are neither good nor bad</span></div>
+        <div class="stack" role="img" aria-label="Share by category: Category 1 32%, Category 2 24%, Category 3 19%, Category 4 15%, Category 5 10%">
+          <i style="--w: 32; --c: var(--chart-gold)"></i>
+          <i style="--w: 24; --c: var(--chart-green)"></i>
+          <i style="--w: 19; --c: var(--chart-violet)"></i>
+          <i style="--w: 15; --c: var(--chart-rose)"></i>
+          <i style="--w: 10; --c: var(--chart-slate)"></i>
+        </div>
+        <ul class="legend">
+          <li><i style="--c: var(--chart-gold)"></i><span>Category 1</span><b>32%</b><span class="token">--chart-gold</span></li>
+          <li><i style="--c: var(--chart-green)"></i><span>Category 2</span><b>24%</b><span class="token">--chart-green</span></li>
+          <li><i style="--c: var(--chart-violet)"></i><span>Category 3</span><b>19%</b><span class="token">--chart-violet</span></li>
+          <li><i style="--c: var(--chart-rose)"></i><span>Category 4</span><b>15%</b><span class="token">--chart-rose</span></li>
+          <li><i style="--c: var(--chart-slate)"></i><span>Category 5</span><b>10%</b><span class="token">--chart-slate</span></li>
+        </ul>
+        <div class="cols" role="img" aria-label="Count by category: Category 1 64, Category 2 48, Category 3 38, Category 4 30, Category 5 20">
+          <span class="grid-line" style="top: 0"></span><span class="tick" style="top: 0">80</span>
+          <span class="grid-line" style="top: 50%"></span><span class="tick" style="top: 50%">40</span>
+          <span class="grid-line" style="top: 100%"></span><span class="tick" style="top: 100%">0</span>
+          <ol>
+            <li style="--h: 80%; --c: var(--chart-gold)"><b>64</b></li>
+            <li style="--h: 60%; --c: var(--chart-green)"><b>48</b></li>
+            <li style="--h: 47.5%; --c: var(--chart-violet)"><b>38</b></li>
+            <li style="--h: 37.5%; --c: var(--chart-rose)"><b>30</b></li>
+            <li style="--h: 25%; --c: var(--chart-slate)"><b>20</b></li>
+          </ol>
+        </div>
+        <div class="cols-x" aria-hidden="true"><span>Cat. 1</span><span>Cat. 2</span><span>Cat. 3</span><span>Cat. 4</span><span>Cat. 5</span></div>
+      </section>
+
+      <section class="card span-5" id="controls" aria-labelledby="ctl-title" style="--d: 260">
+        <div class="card-head"><h2 id="ctl-title">Controls</h2><span class="card-note">Flat when selected</span></div>
+        <div class="ctl">
+          <span class="ctl-label">Nav item: selected and not</span>
+          <div class="nav-demo">
+            <span class="nav-item is-selected"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg><span>Item A</span></span>
+            <span class="nav-item"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg><span>Item B</span></span>
+          </div>
+        </div>
+        <div class="ctl">
+          <span class="ctl-label" id="period-label">Segmented switch</span>
+          <div class="switch" role="group" aria-labelledby="period-label">
+            <button type="button" aria-pressed="false">Day</button>
+            <button type="button" aria-pressed="true">Week</button>
+            <button type="button" aria-pressed="false">Month</button>
+            <button type="button" aria-pressed="false">Year</button>
+          </div>
+        </div>
+        <div class="ctl">
+          <span class="ctl-label">Buttons</span>
+          <div class="row"><button type="button" class="btn btn-primary">Primary</button><button type="button" class="btn">Secondary</button></div>
+        </div>
+        <div class="ctl">
+          <span class="ctl-label">Focus ring</span>
+          <div class="row"><span class="btn ring-sample">Focused</span><span class="hint">Press Tab to move it through the page.</span></div>
+        </div>
+      </section>
+
+      <section class="card span-7" id="type" aria-labelledby="type-title" style="--d: 320">
+        <div class="card-head"><h2 id="type-title">Text levels</h2><span class="card-note">Contrast on --bg</span></div>
+        <ul class="levels">
+          <li><span class="token">--text</span><p style="color: var(--text)">Primary text and every big figure</p><span class="ratio">19.6:1</span></li>
+          <li><span class="token">--text-2</span><p style="color: var(--text-2)">Names and read-outs in lists</p><span class="ratio">14.4:1</span></li>
+          <li><span class="token">--muted</span><p style="color: var(--muted)">Captions and labels beside figures</p><span class="ratio">7.7:1</span></li>
+          <li><span class="token">--label</span><p style="color: var(--label)">Placeholders and axis ticks</p><span class="ratio">4.5:1</span></li>
+        </ul>
+        <div class="rule"></div>
+        <div class="faces">
+          <div class="face"><span class="face-sample face-sans">Aa</span><span>Manrope, every word</span></div>
+          <div class="face"><span class="face-sample figure">Aa 42</span><span>Outfit, every figure</span></div>
+        </div>
+      </section>
+
+      <section class="card span-5" aria-labelledby="cur-title" style="--d: 380">
+        <div class="card-head"><h2 id="cur-title">Cursor and motion</h2><span class="card-note">Native, never trailing</span></div>
+        <div class="cursors">
+          <div class="cursor-sample"><span class="cur cur-a" aria-hidden="true"></span><span class="token">--cur-a</span><span>Everywhere else</span></div>
+          <div class="cursor-sample pressable"><span class="cur cur-b" aria-hidden="true"></span><span class="token">--cur-b</span><span>Over what can be pressed</span></div>
+        </div>
+        <div class="rule"></div>
+        <div class="motion">
+          <p class="card-text">The two blooms behind this page drift slowly and the hero glow breathes. A viewer who asks for less motion gets none.</p>
+          <span class="chip chip-neutral" id="motion-state"><i></i>Checking motion setting</span>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <span>Nightglass demo page. Every number on it is a placeholder.</span>
+      <span>Fonts: Manrope and Outfit, SIL Open Font License 1.1.</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+  // Segmented switch: one chosen segment at a time.
+  document.querySelectorAll('.switch').forEach((group) => {
+    group.addEventListener('click', (event) => {
+      const chosen = event.target.closest('button');
+      if (!chosen) return;
+      group.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === chosen)));
+    });
+  });
+
+  // Side nav: the item last chosen is the current one.
+  const navItems = document.querySelectorAll('.side .nav-item');
+  navItems.forEach((item) => {
+    item.addEventListener('click', () => {
+      navItems.forEach((other) => {
+        if (other === item) other.setAttribute('aria-current', 'page');
+        else other.removeAttribute('aria-current');
+      });
+    });
+  });
+
+  // Motion read-out: follows the viewer's reduced-motion setting.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const motionState = document.getElementById('motion-state');
+  const showMotion = () => {
+    motionState.lastChild.textContent = reduce.matches ? 'Reduced motion: everything is still' : 'Full motion: the blooms drift';
+  };
+  showMotion();
+  reduce.addEventListener('change', showMotion);
+</script>
+</body>
+</html>

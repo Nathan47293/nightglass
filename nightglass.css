@@ -1,0 +1,149 @@
+/*
+ * Nightglass: a dark design language. A near-black ground with two slow blooms, glass cards with a
+ * hairline edge, white figures in Outfit, Manrope for the words, cyan for good and orange for bad.
+ * Dark only.
+ *
+ * How to use it: copy this file into your project, unchanged, and load it before your own CSS, so
+ * every rule can read these names:
+ *
+ *   @import "./nightglass.css";
+ *   or <link rel="stylesheet" href="nightglass.css">
+ *
+ * The rules and the reasons behind them are in DESIGN.md. No font files ship with it: bundle
+ * Manrope and Outfit with your app (README.md says how).
+ *
+ * Text contrast: white on --bg is 19.6:1, --muted 7.7:1 and --label 4.5:1 (4.49:1 on a glass card,
+ * just under the 4.5:1 minimum, so labels stay short and never carry the only cue).
+ *
+ * Licence: see LICENSE.
+ */
+:root {
+  /* Ground */
+  /* The page colour: near-black, never #000. */
+  --bg: #0b0b0e;
+  /* The fixed background layer under the blooms and the grain. */
+  --ground: linear-gradient(160deg, #121216 0%, #0d0d11 48%, #0b0b0e 100%);
+  /* The first background bloom, cyan, fading through --good-wash to transparent. */
+  --bloom-cyan: rgba(51, 197, 219, 0.16);
+  /* The second background bloom, a cool white, fading to transparent. */
+  --bloom-cool: rgba(188, 203, 242, 0.075);
+  /* Solid raised fills: menus, popovers, select options, empty chart tracks. */
+  --raised: #17171c;
+  /* Dark text and icons on a white or cyan fill (the good pill, the white button). */
+  --ink: #0b0b0e;
+  /* The flat fill of the selected nav item and the chosen switch segment: no glow, no raise. */
+  --selected: rgba(255, 255, 255, 0.075);
+
+  /* Glass: the card material */
+  /* The card's fill: a top highlight over a soft diagonal over a dark tint. */
+  --glass: radial-gradient(130% 80% at 50% -14%, rgba(255, 255, 255, 0.05), transparent 60%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.016)), rgba(6, 6, 9, 0.3);
+  /* The card's backdrop-filter: the blur behind the glass. */
+  --glass-blur: blur(26px) saturate(1.3);
+  /* The card's 1px hairline edge, brighter on top, painted on a masked ::before. */
+  --glass-edge: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.2) 40%, rgba(255, 255, 255, 0.08));
+  /* The card's shadow: an inner top highlight and a long soft drop shadow. */
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 34px 70px -38px rgba(0, 0, 0, 0.95);
+
+  /* Text */
+  /* Primary text and every big figure. */
+  --text: #ffffff;
+  /* Secondary text that still reads strongly: names and read-outs in lists and charts. */
+  --text-2: rgba(255, 255, 255, 0.86);
+  /* Quiet text: captions, labels beside figures, inactive nav items. */
+  --muted: rgba(255, 255, 255, 0.62);
+  /* The quietest text: placeholders, axis ticks, zero values. */
+  --label: rgba(255, 255, 255, 0.45);
+
+  /* Lines */
+  /* Hairlines: dividers, legends, the edge of a switch track. */
+  --line: rgba(255, 255, 255, 0.1);
+  /* The softest divider: between rows of a list inside a card. */
+  --line-soft: rgba(255, 255, 255, 0.07);
+  /* A firmer border: quiet notices, tabs, choice pills. */
+  --line-2: rgba(255, 255, 255, 0.16);
+  /* The strongest neutral line: outlined buttons, a hovered control, a neutral count. */
+  --line-3: rgba(255, 255, 255, 0.34);
+
+  /* Good and bad: cyan means good or live, orange means bad or waiting. Nothing else. */
+  /* Good news, live, the accent: the current page's tick, a favourable change. */
+  --good: #22d3ee;
+  /* A tinted fill behind good text: a good count or chip. */
+  --good-soft: rgba(34, 211, 238, 0.14);
+  /* A good border or ring, and the glow of a good status dot. */
+  --good-line: rgba(34, 211, 238, 0.55);
+  /* The glow behind a hero figure or a selected card. */
+  --good-glow: rgba(51, 197, 219, 0.23);
+  /* The faint outer step of a cyan glow or bloom. */
+  --good-wash: rgba(51, 197, 219, 0.05);
+  /* Bad news, waiting, an error: an adverse change, a missed target. */
+  --bad: #ed652b;
+  /* A tinted fill behind bad text: a bad count or pill. */
+  --bad-soft: rgba(237, 101, 43, 0.14);
+  /* A bad border or ring, and the glow of a bad status dot. */
+  --bad-line: rgba(237, 101, 43, 0.6);
+  /* The glow under the orange button or behind a bad figure. */
+  --bad-glow: rgba(237, 101, 43, 0.16);
+
+  /* Chart colours: categories that are neither good nor bad, each also named in text or a legend. */
+  /* Gold: category 1. */
+  --chart-gold: #d6b36c;
+  /* Green: category 2. */
+  --chart-green: #5fd3a0;
+  /* Violet: category 3. */
+  --chart-violet: #a897f5;
+  /* Rose: category 4. Kept well away from the orange that means bad. */
+  --chart-rose: #e889b4;
+  /* Slate: category 5. */
+  --chart-slate: #5c6b88;
+  /* Gridlines and the empty track of a ring. */
+  --chart-grid: rgba(255, 255, 255, 0.08);
+
+  /* Radius */
+  /* Glass cards and panels. */
+  --radius-card: 26px;
+  /* Inputs, selects and the segmented switch's track. */
+  --radius-control: 12px;
+  /* A nav item. */
+  --radius-nav: 13px;
+  /* Pills, chips, counts and buttons: fully round ends. */
+  --radius-pill: 999px;
+  /* The height of the segmented switch and of a button. */
+  --switch-h: 34px;
+
+  /* Type: each app loads the fonts itself, bundled with the app. */
+  /* Every word: text, labels, buttons. */
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Figures, nav item names and the wordmark. */
+  --figure: "Outfit", "Manrope", system-ui, sans-serif;
+  /* A big figure's weight: light. */
+  --figure-weight: 300;
+  /* A big figure's tracking: tight. */
+  --figure-tracking: -0.035em;
+  /* The headline figure of a page. */
+  --figure-xl: clamp(56px, 6.2vw, 120px);
+  /* The main figure of a card. */
+  --figure-l: clamp(42px, 4.2vw, 80px);
+  /* The common figure: one of a row of figures. */
+  --figure-m: clamp(30px, 2.8vw, 52px);
+  /* A small figure: a dense card or a side-by-side comparison. */
+  --figure-s: clamp(22px, 1.8vw, 32px);
+
+  /* Motion: every animation sits under prefers-reduced-motion: no-preference. */
+  /* Things arriving and answering: a strong ease-out. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Something already on screen that moves: a side nav collapsing, a toggle turning. */
+  --io: cubic-bezier(0.65, 0, 0.2, 1);
+
+  /* Focus and cursor */
+  /* The keyboard focus ring's colour, cyan. */
+  --focus: #22d3ee;
+  /* The focus ring's width (outline: var(--focus-width) solid var(--focus)). */
+  --focus-width: 2px;
+  /* The gap between the focus ring and its element. */
+  --focus-offset: 3px;
+  /* The native cursor: a near-white (#f7fdfe) dart with a cyan (#22d3ee) edge; hotspot 3 3. */
+  --cur-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 3 23.6 10.9 14.1 14.1 10.9 23.6Z' transform='translate(.7 1.1)' fill-opacity='.38'/%3E%3Cpath d='M3 3 23.6 10.9 14.1 14.1 10.9 23.6Z' fill='%23F7FDFE' stroke='%230B0B0E' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M19.5 11.2 13.3 13.3 11.2 19.5' fill='none' stroke='%2322D3EE' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  /* The cursor over what can be pressed: the dart filled pale cyan (#c2f7fd) to cyan (#22d3ee). */
+  --cur-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cdefs%3E%3ClinearGradient id='f' x1='4' y1='4' x2='16' y2='16' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23C2F7FD'/%3E%3Cstop offset='1' stop-color='%2322D3EE'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M3 3 23.6 10.9 14.1 14.1 10.9 23.6Z' transform='translate(.7 1.1)' fill-opacity='.38'/%3E%3Cpath d='M3 3 23.6 10.9 14.1 14.1 10.9 23.6Z' fill='url(%23f)' stroke='%230B0B0E' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
